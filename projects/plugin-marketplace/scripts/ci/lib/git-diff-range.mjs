@@ -27,19 +27,28 @@ export function runGit(gitRoot, args, { allowFailure = false } = {}) {
 }
 
 export function resolveDiffRange(gitRoot, base, head) {
-  const candidates = [];
-  if (base && !isNullSha(base)) candidates.push([base, head, `${base}..${head}`]);
-  candidates.push([`${head}~1`, head, `${head}~1..${head}`]);
-  for (const [from, to, label] of candidates) {
-    const resolvedFrom = runGit(gitRoot, ['rev-parse', '--verify', '--quiet', `${from}^{commit}`], { allowFailure: true });
-    if (resolvedFrom === null) continue;
-    const resolvedTo = runGit(gitRoot, ['rev-parse', '--verify', '--quiet', `${to}^{commit}`], { allowFailure: true });
-    if (resolvedTo === null) continue;
-    const fromSha = resolvedFrom.trim();
-    const toSha = resolvedTo.trim();
-    return { from, to, label: `${fromSha}..${toSha}`, fromSha, toSha };
+  const resolveCommit = (ref) => {
+    const resolved = runGit(gitRoot, ['rev-parse', '--verify', '--quiet', `${ref}^{commit}`], { allowFailure: true });
+    return resolved === null ? null : resolved.trim();
+  };
+  const toSha = resolveCommit(head);
+  if (toSha === null) return null;
+
+  if (base && !isNullSha(base)) {
+    const baseSha = resolveCommit(base);
+    if (baseSha !== null) {
+      const mergeBase = runGit(gitRoot, ['merge-base', baseSha, toSha], { allowFailure: true });
+      if (mergeBase !== null && mergeBase.trim()) {
+        const fromSha = mergeBase.trim();
+        return { from: fromSha, to: toSha, label: `${fromSha}..${toSha}`, fromSha, toSha };
+      }
+    }
   }
-  return null;
+
+  const from = `${head}~1`;
+  const fromSha = resolveCommit(from);
+  if (fromSha === null) return null;
+  return { from, to: head, label: `${fromSha}..${toSha}`, fromSha, toSha };
 }
 
 // Changed file paths for the resolved range; empty when no range can be resolved
