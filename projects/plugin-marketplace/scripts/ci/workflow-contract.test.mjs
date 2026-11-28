@@ -111,3 +111,11 @@ test('caller passes exactly the required secret names', () => {
   assert.deepEqual(actual, names);
   assert.doesNotMatch(caller, /secrets:\s*inherit/);
 });
+
+test('manager notice runs from the CI implementation root', () => {
+  for (const workflow of [central, desktop]) {
+    assert.match(workflow, /CI_IMPL_DIR:\s*\$\{\{\s*github\.workspace\s*\}\}\/ci/);
+    assert.match(workflow, /node "\$CI_IMPL_DIR\/shared\/ci\/send-manager-notice\.mjs"/);
+    assert.doesNotMatch(workflow, /\$CI_PROJECT_DIR\/shared\/ci\/send-manager-notice\.mjs/);
+  }
+});
