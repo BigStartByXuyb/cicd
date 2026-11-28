@@ -480,4 +480,4 @@ jobs:
           FEISHU_APP_ID: ${{ secrets.FEISHU_APP_ID }}
           FEISHU_APP_SECRET: ${{ secrets.FEISHU_APP_SECRET }}
           FEISHU_RECIPIENT_MAP_JSON: ${{ secrets.FEISHU_RECIPIENT_MAP_JSON }}
-        run: node "$CI_PROJECT_DIR/shared/ci/send-manager-notice.mjs" --input "$RUNNER_TEMP/feishu-input.json" --logins "${{ github.repository_owner }}"
+        run: node "$CI_IMPL_DIR/shared/ci/send-manager-notice.mjs" --input "$RUNNER_TEMP/feishu-input.json" --logins "${{ github.repository_owner }}"
