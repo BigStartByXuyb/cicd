@@ -8,6 +8,21 @@ const DEFAULT_MAX_INLINE_DIFF_BYTES = 256 * 1024;
 const MAX_INDEXED_FILE_BYTES = 512 * 1024;
 const REFERENCE_SCAN_EXTENSIONS = new Set(['.md', '.json', '.mjs', '.js', '.cjs', '.ps1', '.yaml', '.yml', '.xml', '.txt', '.xaml']);
 const REFERENCE_TOKEN_PATTERN = /[A-Za-z0-9_][A-Za-z0-9_./\\-]*\.(?:md|json|js|mjs|cjs|ps1|py|ya?ml|xml|xaml|txt|svg)/g;
+const MARKETPLACE_GOVERNANCE_FILES = new Set([
+  'AGENTS.md',
+  '.claude-plugin/marketplace.json',
+  '.github/workflows/plugin-cicd.yml',
+  '.gitlab-ci.yml',
+  'PLUGIN_MAINTAINER_GUIDE.md',
+  'README.md',
+  'docs/plugin-release.md',
+]);
+const CI_IMPLEMENTATION_FILES = [
+  '.github/workflows/plugin-marketplace.yml',
+  'templates/plugin-marketplace.yml',
+  'projects/plugin-marketplace/docs/plugin-semantic-audit.md',
+  'projects/plugin-marketplace/scripts/ci/build-audit-context.mjs',
+];
 
 function parseArgs(argv) {
   const values = {
@@ -19,6 +34,7 @@ function parseArgs(argv) {
     diffOutput: null,
     maxInlineDiffBytes: DEFAULT_MAX_INLINE_DIFF_BYTES,
     contractRoot: null,
+    ciRoot: null,
     pluginNames: [],
   };
   for (let index = 0; index < argv.length; index += 1) {
@@ -32,6 +48,7 @@ function parseArgs(argv) {
     else if (flag === '--diff-output') { values.diffOutput = value; index += 1; }
     else if (flag === '--max-inline-diff-bytes') { values.maxInlineDiffBytes = Number(value); index += 1; }
     else if (flag === '--contract-root') { values.contractRoot = value; index += 1; }
+    else if (flag === '--ci-root') { values.ciRoot = value; index += 1; }
     else if (flag === '--plugin') { values.pluginNames.push(value); index += 1; }
   }
   return {
@@ -41,6 +58,7 @@ function parseArgs(argv) {
     output: path.resolve(values.output),
     diffOutput: values.diffOutput ? path.resolve(values.diffOutput) : null,
     contractRoot: values.contractRoot ? path.resolve(values.contractRoot) : null,
+    ciRoot: values.ciRoot ? path.resolve(values.ciRoot) : null,
   };
 }
 
@@ -118,6 +136,41 @@ function referenceIndexSection(pluginName, indexedFiles, inbound) {
   return lines.join('\n');
 }
 
+function changedPaths(nameStatus) {
+  return nameStatus
+    .split(/\r?\n/)
+    .filter(Boolean)
+    .flatMap((line) => line.split('\t').slice(1));
+}
+
+function governanceFileIndex(root, changedFiles) {
+  const changed = new Set(changedPaths(changedFiles));
+  const files = [...changed]
+    .filter((relative) => MARKETPLACE_GOVERNANCE_FILES.has(relative))
+    .map((relative) => {
+      const absolute = path.join(root, relative);
+      return {
+        relative,
+        bytes: fs.existsSync(absolute) ? fs.statSync(absolute).size : null,
+      };
+    })
+    .sort((a, b) => a.relative.localeCompare(b.relative));
+  return fileIndexSection('MARKETPLACE GOVERNANCE FILE INDEX', files.map((file) => ({
+    ...file,
+    bytes: file.bytes ?? 'deleted',
+    truncated: false,
+  })));
+}
+
+function ciImplementationSection(ciRoot) {
+  if (!ciRoot) return '=== CI IMPLEMENTATION ===\nci_implementation_root: (not provided)';
+  const files = CI_IMPLEMENTATION_FILES.map((relative) => {
+    const absolute = path.join(ciRoot, relative);
+    return `${relative}\t${fs.existsSync(absolute) ? fs.statSync(absolute).size : '(missing)'}`;
+  });
+  return ['=== CI IMPLEMENTATION ===', `ci_implementation_root: ${ciRoot}`, ...files].join('\n');
+}
+
 export function buildAuditContext({
   root,
   gitRoot = root,
@@ -125,6 +178,7 @@ export function buildAuditContext({
   head = 'HEAD',
   pluginNames = [],
   contractRoot = null,
+  ciRoot = null,
   diffOutput = null,
   maxInlineDiffBytes = DEFAULT_MAX_INLINE_DIFF_BYTES,
 }) {
@@ -158,9 +212,12 @@ export function buildAuditContext({
       `diff_range: ${range ? range.label : '(no diff available)'}`,
       `changed_plugins: ${pluginNames.join(', ') || '(none)'}`,
       `contract_sha256: ${contractDigest}`,
+      `ci_implementation_root: ${ciRoot ?? '(not provided)'}`,
       `diff_file: ${diffInlined ? '(inlined below)' : (diffOutput ?? '(not written)')}`,
     ].join('\n'),
     `=== MARKETPLACE MANIFEST ===\n${marketplace}`,
+    governanceFileIndex(root, changedFiles),
+    ciImplementationSection(ciRoot),
   ];
 
   for (const pluginName of pluginNames) {
@@ -214,11 +271,12 @@ export function buildAuditContext({
 
   sections.push([
     '=== EVIDENCE ACCESS (read-only) ===',
-    'The plugin sources are NOT inlined in this message. Only the diff, the file index and the manifests are.',
-    `The complete checkout for this revision is on disk at: ${root}`,
+    'The plugin and governance sources are NOT inlined in this message. Only the diff, the file indexes and the manifests are.',
+    `The complete caller checkout for this revision is on disk at: ${root}`,
+    `The CI implementation used by the caller workflow is read-only at: ${ciRoot ?? '(not provided)'}.`,
     'The only tool enabled for this session is Read; there is no Grep or Glob, so use the file index and the reference index above to pick paths and then Read them.',
     'Open every file you cite as evidence before citing it.',
-    'Never cite a file you have not read in this workspace, and never read outside the workspace root.',
+    'Never cite a file you have not read in one of the two declared read-only roots, and never read outside them.',
   ].join('\n'));
 
   return { context: `${sections.join('\n\n')}\n`, diff, diffInlined, range };
