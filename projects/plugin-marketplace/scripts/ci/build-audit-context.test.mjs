@@ -148,7 +148,12 @@ test('audit context indexes governance changes and the CI implementation root', 
     assert.match(result.context, /=== MARKETPLACE GOVERNANCE FILE INDEX \(1 files\) ===/);
     assert.match(result.context, /AGENTS\.md\t\d+/);
     assert.match(result.context, /=== CI IMPLEMENTATION ===/);
-    assert.match(result.context, /ci_implementation_root:/);
+    assert.match(result.context, /ci_implementation_root: .*cicd/);
+    assert.match(result.context, /\.github\/workflows\/plugin-marketplace\.yml\t\d+/);
+    assert.match(result.context, /templates\/plugin-marketplace\.yml\t\d+/);
+    assert.match(result.context, /projects\/plugin-marketplace\/docs\/plugin-semantic-audit\.md\t\d+/);
+    assert.match(result.context, /projects\/plugin-marketplace\/scripts\/ci\/build-audit-context\.mjs\t\d+/);
+    assert.doesNotMatch(result.context, /\(missing\)/);
     assert.match(result.context, /GOVERNANCE-MARKER/);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });

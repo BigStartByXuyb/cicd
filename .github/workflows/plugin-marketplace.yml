@@ -31,6 +31,7 @@ concurrency:
 
 env:
   MARKETPLACE_DIR: ${{ github.workspace }}/marketplace
+  CI_IMPL_DIR: ${{ github.workspace }}/ci
   CI_PROJECT_DIR: ${{ github.workspace }}/ci/projects/plugin-marketplace
 
 jobs:
@@ -244,7 +245,7 @@ jobs:
             --base "$BASE_SHA" \
             --head "$HEAD_SHA" \
             --contract-root "$CI_PROJECT_DIR" \
-            --ci-root "$CI_PROJECT_DIR" \
+            --ci-root "$CI_IMPL_DIR" \
             --output "$RUNNER_TEMP/audit-context.md" \
             --diff-output "$RUNNER_TEMP/audit-diff.patch" \
             "${plugin_args[@]}"
@@ -272,7 +273,7 @@ jobs:
           claude --bare --no-session-persistence --permission-prompts none \
             --tools "Read" \
             --add-dir "$RUNNER_TEMP" \
-            --add-dir "$CI_PROJECT_DIR" \
+            --add-dir "$CI_IMPL_DIR" \
             --output-format text \
             -p "$(cat "$CI_PROJECT_DIR/docs/plugin-semantic-audit.md")" \
             < "$RUNNER_TEMP/audit-context.md" > "$RUNNER_TEMP/audit-report.md" 2> "$RUNNER_TEMP/audit-cli.log"

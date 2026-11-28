@@ -101,7 +101,7 @@ plugin:semantic-audit:
         --base "$BASE_SHA" \
         --head "$HEAD_SHA" \
         --contract-root "$CI_SUITE" \
-        --ci-root "$CI_SUITE" \
+        --ci-root "$CI_IMPL_DIR" \
         --output "$CI_TMP/audit-context.md" \
         --diff-output "$CI_TMP/audit-diff.patch" \
         $plugin_args
@@ -111,7 +111,7 @@ plugin:semantic-audit:
       claude --bare --no-session-persistence --permission-prompts none \
         --tools "Read" \
         --add-dir "$CI_TMP" \
-        --add-dir "$CI_SUITE" \
+        --add-dir "$CI_IMPL_DIR" \
         --output-format text \
         -p "$(cat "$CI_SUITE/docs/plugin-semantic-audit.md")" \
         < "$CI_TMP/audit-context.md" > "$CI_TMP/audit-report.md" 2> "$CI_TMP/audit-cli.log"

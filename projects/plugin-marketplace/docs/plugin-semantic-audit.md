@@ -20,7 +20,7 @@ The audit context carries only:
 2. The merge-base-to-head diff: inlined while it stays small, otherwise written to a file whose path the context states.
 3. The `git diff --name-status` list and diffstat for the audited range.
 4. A file index for every changed plugin (relative path plus byte size), an inbound-reference index that lists the plugin files no sibling file mentions, the `.claude-plugin/plugin.json` of every other plugin, the public component list of the whole marketplace, and a file index for changed marketplace governance files.
-5. The read-only checkout of the audited revision at the workspace path, plus the read-only CI implementation root used to verify delegated caller workflow behavior.
+5. The read-only checkout of the audited revision at the workspace path, plus the read-only root of the CI implementation repository used to verify delegated caller workflow behavior.
 
 Claude must pull the file contents it needs out of those two roots with the `Read` tool rather than expecting them inline. `Grep` and `Glob` are not part of the reduced tool set the runner exposes, so the file indexes and the reference index are the map: pick the paths they point at, then read them. Reading either root in full is neither required nor affordable.
 
