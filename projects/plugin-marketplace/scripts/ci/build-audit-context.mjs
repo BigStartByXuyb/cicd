@@ -15,6 +15,7 @@ const MARKETPLACE_GOVERNANCE_FILES = new Set([
   '.gitlab-ci.yml',
   'PLUGIN_MAINTAINER_GUIDE.md',
   'README.md',
+  'docs/PLUGINS.md',
   'docs/plugin-release.md',
 ]);
 const CI_IMPLEMENTATION_FILES = [
