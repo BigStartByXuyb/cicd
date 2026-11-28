@@ -132,7 +132,9 @@ test('audit context indexes governance changes and the CI implementation root', 
   try {
     const base = git(root, ['rev-parse', 'HEAD']);
     fs.writeFileSync(path.join(root, 'AGENTS.md'), '# Repository rules\n\nGOVERNANCE-MARKER\n');
-    git(root, ['add', 'AGENTS.md']);
+    fs.mkdirSync(path.join(root, 'docs'), { recursive: true });
+    fs.writeFileSync(path.join(root, 'docs', 'PLUGINS.md'), '# Plugin inventory\n\nPLUGIN-INDEX-MARKER\n');
+    git(root, ['add', 'AGENTS.md', 'docs/PLUGINS.md']);
     git(root, ['commit', '-qm', 'governance']);
     const head = git(root, ['rev-parse', 'HEAD']);
 
@@ -145,8 +147,9 @@ test('audit context indexes governance changes and the CI implementation root', 
     });
 
     assert.match(result.context, /changed_plugins: \(none\)/);
-    assert.match(result.context, /=== MARKETPLACE GOVERNANCE FILE INDEX \(1 files\) ===/);
+    assert.match(result.context, /=== MARKETPLACE GOVERNANCE FILE INDEX \(2 files\) ===/);
     assert.match(result.context, /AGENTS\.md\t\d+/);
+    assert.match(result.context, /docs\/PLUGINS\.md\t\d+/);
     assert.match(result.context, /=== CI IMPLEMENTATION ===/);
     assert.match(result.context, /ci_implementation_root: .*cicd/);
     assert.match(result.context, /\.github\/workflows\/plugin-marketplace\.yml\t\d+/);
@@ -155,6 +158,7 @@ test('audit context indexes governance changes and the CI implementation root', 
     assert.match(result.context, /projects\/plugin-marketplace\/scripts\/ci\/build-audit-context\.mjs\t\d+/);
     assert.doesNotMatch(result.context, /\(missing\)/);
     assert.match(result.context, /GOVERNANCE-MARKER/);
+    assert.match(result.context, /PLUGIN-INDEX-MARKER/);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
