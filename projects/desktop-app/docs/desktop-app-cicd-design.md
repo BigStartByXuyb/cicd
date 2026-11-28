@@ -52,4 +52,4 @@
 
 ## 调用方需要配置的 Secrets
 
-`ANTHROPIC_API_KEY`（语义审计，DeepSeek 的 Anthropic 兼容端点）、`FEISHU_APP_ID`、`FEISHU_APP_SECRET`、`FEISHU_DEFAULT_CHAT_ID`、`FEISHU_RECIPIENT_MAP_JSON`（用户到飞书 `open_id` 或邮箱的映射；不配则通知跳过）。
+`ANTHROPIC_API_KEY`（语义审计，DeepSeek 的 Anthropic 兼容端点）、`FEISHU_APP_ID`、`FEISHU_APP_SECRET`、`FEISHU_RECIPIENT_MAP_JSON`（用户到飞书 `open_id`/`union_id`/邮箱的映射；不配则通知跳过）。只发私信，不发群聊；全部检查通过后另发一条验收私信给管理者。
