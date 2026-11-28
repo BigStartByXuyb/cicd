@@ -55,5 +55,5 @@
 ## 调用方需要配置的变量
 
 - `go-cicd-audit` 环境：`ANTHROPIC_API_KEY`（语义审计，DeepSeek 的 Anthropic 兼容端点）。
-- `go-cicd-notify` 环境：`GITLAB_API_TOKEN`、`FEISHU_ADMIN_GITLAB_LOGINS`、`FEISHU_APP_ID`、`FEISHU_APP_SECRET`、`FEISHU_DEFAULT_CHAT_ID`、`FEISHU_RECIPIENT_MAP_JSON`；未配置完整飞书凭据时通知跳过，不阻断代码检查。
+- `go-cicd-notify` 环境：`GITLAB_API_TOKEN`、`FEISHU_ADMIN_GITLAB_LOGINS`、`FEISHU_APP_ID`、`FEISHU_APP_SECRET`、`FEISHU_DEFAULT_CHAT_ID`、`FEISHU_RECIPIENT_MAP_JSON`（用户到飞书 `open_id` 或邮箱的映射）；未配置完整飞书凭据时通知跳过，不阻断代码检查。
 - 调用方项目需在 `Settings → CI/CD → Job token permissions` 允许 `data_ai/cicd`。

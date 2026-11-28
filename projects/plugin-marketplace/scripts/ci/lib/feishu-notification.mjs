@@ -57,11 +57,12 @@ export function resolveFeishuRecipients({ authorLogin, reviewerLogins = [], reci
   const logins = [authorLogin, ...reviewerLogins];
   const seen = new Set();
   for (const login of logins) {
-    const openId = recipientMap[login];
-    if (openId && !seen.has(openId)) {
-      recipients.push({ receiveIdType: 'open_id', receiveId: openId });
-      seen.add(openId);
-    }
+    const receiveId = String(recipientMap[login] || '').trim();
+    const receiveIdType = receiveId.startsWith('ou_') ? 'open_id' : receiveId.includes('@') ? 'email' : '';
+    const dedupeKey = receiveIdType + ':' + receiveId;
+    if (!receiveIdType || seen.has(dedupeKey)) continue;
+    recipients.push({ receiveIdType, receiveId });
+    seen.add(dedupeKey);
   }
   if (defaultChatId) recipients.push({ receiveIdType: 'chat_id', receiveId: defaultChatId });
   return recipients;

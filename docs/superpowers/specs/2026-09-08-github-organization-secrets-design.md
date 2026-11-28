@@ -50,7 +50,7 @@ The called workflow removes job-level `environment` references for credential ac
 
 ## Feishu routing
 
-`FEISHU_DEFAULT_CHAT_ID` is the maintenance group created for Plugin CI/CD. `FEISHU_RECIPIENT_MAP_JSON` maps GitHub logins to Feishu `open_id` values. The notification implementation always includes the default group and additionally sends direct messages to mapped submitters and requested reviewers. An unmapped user is reported in the Markdown message and does not fail the run.
+`FEISHU_DEFAULT_CHAT_ID` is the maintenance group created for Plugin CI/CD. `FEISHU_RECIPIENT_MAP_JSON` maps GitHub logins to Feishu `open_id` or email values. The notification implementation always includes the default group and additionally sends direct messages to mapped submitters and requested reviewers. An unmapped user is reported in the Markdown message and does not fail the run.
 
 ## Migration
 

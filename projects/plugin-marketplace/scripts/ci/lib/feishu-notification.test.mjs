@@ -135,6 +135,20 @@ test('routes review-requested users to their mapped Feishu identities', () => {
   ]);
 });
 
+test('routes mapped email recipients without an app-specific open_id', () => {
+  assert.deepEqual(resolveFeishuRecipients({
+    authorLogin: 'alice',
+    reviewerLogins: ['bob'],
+    recipientMap: {
+      alice: 'alice@example.test',
+      bob: 'bob@example.test',
+    },
+  }), [
+    { receiveIdType: 'email', receiveId: 'alice@example.test' },
+    { receiveIdType: 'email', receiveId: 'bob@example.test' },
+  ]);
+});
+
 test('marks unmapped reviewers while retaining the default chat fallback', () => {
   const message = buildFeishuNotification({
     repository: 'BigStartByXuyb/Plugins',
