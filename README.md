@@ -15,7 +15,7 @@ MW 插件系统共享流水线仓库，包含插件市场与桌面客户端的 G
 
 触发用户必须有权限在本项目启动下游流水线。密钥统一配置在本项目的 CI/CD Variables，并按用途隔离环境作用域：`*-audit` 配置 `ANTHROPIC_API_KEY`；`*-notify` 配置 `GITLAB_API_TOKEN`、`FEISHU_ADMIN_GITLAB_LOGINS`，以及 `FEISHU_APP_ID`、`FEISHU_APP_SECRET`、`FEISHU_RECIPIENT_MAP_JSON`。未配置完整飞书凭据或收件人映射时通知会跳过，不阻断代码检查。这些值不存放在仓库中；敏感变量使用 Masked 和 Protected。
 
-Feishu 只发送两类流水线消息：检查结束后向映射的提交者发送一次最终 CI 结论；所有检查和语义审计均为 `PASS` 时，末尾验收阶段向 `FEISHU_ADMIN_GITLAB_LOGINS` 指定且已映射的管理员发送验收通知。`REVIEW` 虽不阻断 GitLab pipeline，但不算完整 `PASS`，不会触发管理员验收通知。最终结论包含普通建议标题、失败 job 直达链接和脱敏后的错误摘要，并链接到 GitLab MR 报告或报告 job 日志。收件人由 GitLab 登录名到飞书 `open_id` 的映射确定，不依赖群聊。
+Feishu 只发送两类流水线消息：检查结束后向映射的提交者发送一次最终 CI 结论；所有检查和语义审计均为 `PASS` 时，末尾验收阶段向 `FEISHU_ADMIN_GITLAB_LOGINS` 指定且已映射的管理员发送验收通知。`REVIEW` 虽不阻断 GitLab pipeline，但不算完整 `PASS`，不会触发管理员验收通知。最终结论包含普通建议标题、失败 job 直达链接和脱敏后的错误摘要，并链接到 GitLab MR 报告或报告 job 日志。收件人由 GitLab 登录名到飞书 `open_id` 或邮箱的映射确定，不依赖群聊。
 
 源码检出 job 只准备源码 artifact，不运行调用仓库代码；执行仓库代码的 job 不保留 `CI_JOB_TOKEN`。GitLab API 令牌仅用于回写调用仓库的 MR 报告，并须有对应项目的 MR notes 权限。
 

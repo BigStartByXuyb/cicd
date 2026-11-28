@@ -263,13 +263,13 @@ needs:
 
 当前 GitHub 实现按以下规则确定通知对象：
 
-1. PR 作者对应的飞书 `open_id`；
-2. PR 当前请求审阅者对应的飞书 `open_id`；
+1. PR 作者对应的飞书 `open_id` 或邮箱；
+2. PR 当前请求审阅者对应的飞书 `open_id` 或邮箱；
 3. 配置的默认维护者或 marketplace 群聊。
 
 被分配人和插件 owner 可以在后续版本复用同一映射扩展；当前工作流不会把未显式请求审阅的人员误当成审阅者。
 
-GitHub 用户名到飞书 `open_id` 的映射放在 Organization Secret
+GitHub 用户名到飞书 `open_id` 或邮箱的映射放在 Organization Secret
 `FEISHU_RECIPIENT_MAP_JSON` 中，不放入任何仓库。映射缺失时必须通知默认维护者，并在消息中标记缺失的 GitHub 用户名。作者、审阅者和群聊收件人必须去重。
 
 ### 8.3 飞书身份和 Secret
@@ -282,7 +282,7 @@ Organization 的 Repository access policy allow-list 只授权给启用该流水
 | --- | --- |
 | `FEISHU_APP_ID` | 飞书应用身份 |
 | `FEISHU_APP_SECRET` | 获取应用访问令牌 |
-| `FEISHU_RECIPIENT_MAP_JSON` | GitHub 用户到飞书 `open_id` 的映射 |
+| `FEISHU_RECIPIENT_MAP_JSON` | GitHub 用户到飞书 `open_id` 或邮箱的映射 |
 | `FEISHU_DEFAULT_CHAT_ID` | 无法解析个人收件人时的默认群聊 |
 
 可复用 workflow 在 `on.workflow_call.secrets` 中将这五个 Secret 声明为必需项；调用方在 job 上显式映射同名
