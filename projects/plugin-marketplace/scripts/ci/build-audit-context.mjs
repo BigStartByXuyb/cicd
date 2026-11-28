@@ -12,6 +12,7 @@ const MARKETPLACE_GOVERNANCE_FILES = new Set([
   'AGENTS.md',
   '.claude-plugin/marketplace.json',
   '.github/workflows/plugin-cicd.yml',
+  '.github/workflows/plugin-release.yml',
   '.gitlab-ci.yml',
   'PLUGIN_MAINTAINER_GUIDE.md',
   'README.md',
