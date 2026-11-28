@@ -47,7 +47,6 @@ export function buildFeishuNotification(input) {
 
   return {
     status,
-    recipients: { authorLogin: input.authorLogin, useDefaultChat: true },
     markdown,
   };
 }
@@ -58,7 +57,10 @@ export function resolveFeishuRecipients({ authorLogin, reviewerLogins = [], reci
   const seen = new Set();
   for (const login of logins) {
     const receiveId = String(recipientMap[login] || '').trim();
-    const receiveIdType = receiveId.startsWith('ou_') ? 'open_id' : receiveId.includes('@') ? 'email' : '';
+    const receiveIdType = receiveId.startsWith('ou_') ? 'open_id'
+      : receiveId.startsWith('on_') ? 'union_id'
+        : receiveId.includes('@') ? 'email'
+          : '';
     const dedupeKey = receiveIdType + ':' + receiveId;
     if (!receiveIdType || seen.has(dedupeKey)) continue;
     recipients.push({ receiveIdType, receiveId });

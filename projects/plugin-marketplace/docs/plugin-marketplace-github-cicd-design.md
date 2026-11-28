@@ -12,7 +12,7 @@ Pull Request 触发
   -> Claude Code CLI 全文语义审计
   -> 解析结构化 Markdown 报告
   -> 回写 PR 评论
-  -> 无论成功、失败或跳过，都向提交者和当前请求审阅者发送飞书通知
+  -> 无论成功、失败或跳过，都向提交者和当前请求审阅者发送飞书私信；全部通过后另发一条给管理者
 ```
 
 语义审计规则、分类、报告格式由 [plugin-semantic-audit.md](./plugin-semantic-audit.md) 定义。本文件专门定义 GitHub Actions、Pull Request、DeepSeek-backed Claude Code、Secret、评论、发布和飞书通知的实现方式。
@@ -27,18 +27,17 @@ Pull Request 触发
 
 marketplace 仓库只保留一个薄调用文件 `.github/workflows/plugin-cicd.yml`，不再复制完整 CI 脚本。
 
-调用方只显式传递下面五个 Secret；禁止使用 `secrets: inherit`，也禁止把 Secret 值写入仓库：
+调用方只显式传递下面四个 Secret；禁止使用 `secrets: inherit`，也禁止把 Secret 值写入仓库：
 
 ```yaml
 secrets:
   ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
   FEISHU_APP_ID: ${{ secrets.FEISHU_APP_ID }}
   FEISHU_APP_SECRET: ${{ secrets.FEISHU_APP_SECRET }}
-  FEISHU_DEFAULT_CHAT_ID: ${{ secrets.FEISHU_DEFAULT_CHAT_ID }}
   FEISHU_RECIPIENT_MAP_JSON: ${{ secrets.FEISHU_RECIPIENT_MAP_JSON }}
 ```
 
-当前个人账号试运行时，这五项配置在调用方仓库
+当前个人账号试运行时，这四项配置在调用方仓库
 `BigStartByXuyb/test` 的 Repository secrets 中即可。团队化时，再把两个仓库
 转移到同一个 Organization，并将相同名称改为按仓库 allow-list 授权的
 Organization Secrets；调用 workflow 和传参格式保持不变。
@@ -244,6 +243,7 @@ if: ${{ always() }}
 needs:
   - deterministic-validation
   - semantic-audit
+  - runtime-tests
   - final-report
   - publish-pr-report
 ```
@@ -264,14 +264,12 @@ needs:
 
 当前 GitHub 实现按以下规则确定通知对象：
 
-1. PR 作者对应的飞书 `open_id` 或邮箱；
-2. PR 当前请求审阅者对应的飞书 `open_id` 或邮箱；
-3. 配置的默认维护者或 marketplace 群聊。
+1. PR 作者；
+2. PR 当前请求审阅者。
 
-被分配人和插件 owner 可以在后续版本复用同一映射扩展；当前工作流不会把未显式请求审阅的人员误当成审阅者。
+两者都按 `FEISHU_RECIPIENT_MAP_JSON` 映射到飞书 `open_id`（`ou_` 开头）、`union_id`（`on_` 开头）或邮箱（含 `@`）。只发私信，不发群聊；映射缺失的人不会收到私信，消息里标记缺失的 GitHub 用户名。作者与审阅者按收件人去重。
 
-GitHub 用户名到飞书 `open_id` 或邮箱的映射放在 Organization Secret
-`FEISHU_RECIPIENT_MAP_JSON` 中，不放入任何仓库。映射缺失时必须通知默认维护者，并在消息中标记缺失的 GitHub 用户名。作者、审阅者和群聊收件人必须去重。
+全部检查通过（确定性检查、语义审计、运行时测试与最终结论均为 PASS）时，`notify-feishu` job 另发一条验收私信给管理者：GitHub 侧取仓库 owner（`github.repository_owner`），GitLab 侧取 `FEISHU_ADMIN_GITLAB_LOGINS` 列出的账号。
 
 ### 8.3 飞书身份和 Secret
 
@@ -283,10 +281,9 @@ Organization 的 Repository access policy allow-list 只授权给启用该流水
 | --- | --- |
 | `FEISHU_APP_ID` | 飞书应用身份 |
 | `FEISHU_APP_SECRET` | 获取应用访问令牌 |
-| `FEISHU_RECIPIENT_MAP_JSON` | GitHub 用户到飞书 `open_id` 或邮箱的映射 |
-| `FEISHU_DEFAULT_CHAT_ID` | 无法解析个人收件人时的默认群聊 |
+| `FEISHU_RECIPIENT_MAP_JSON` | GitHub 用户到飞书 `open_id`/`union_id`/邮箱的映射 |
 
-可复用 workflow 在 `on.workflow_call.secrets` 中将这五个 Secret 声明为必需项；调用方在 job 上显式映射同名
+可复用 workflow 在 `on.workflow_call.secrets` 中将这四个 Secret 声明为必需项；调用方在 job 上显式映射同名
 Secret。不要在被调用 workflow 的 job 上依赖调用方 Environment，因为 Environment Secret
 不能通过 `workflow_call` 由中央仓库代取。Secret 只能通过 Actions Secrets 注入，禁止出现在 workflow、脚本、日志、artifact、PR comment 或飞书消息内容中。消息只包含状态、项目、PR、commit、插件名称、finding 摘要和链接。
 
@@ -334,7 +331,7 @@ Claude 语义审计：BLOCK
 - CI 成功、通知失败：质量检查仍保持成功，同时 `notify-feishu` 失败并在 PR 中提示维护者。
 - CI 失败、通知成功：PR 保持失败，飞书收到失败详情。
 - CI 失败、通知失败：PR 保持失败，GitHub Summary 同时列出两个失败原因。
-- 找不到对应人员：发送给默认维护者/群聊，并标记收件人映射缺失。
+- 找不到对应人员：不发私信，并在消息中标记收件人映射缺失。
 
 ## 9. Secret 和不可信 PR 安全
 

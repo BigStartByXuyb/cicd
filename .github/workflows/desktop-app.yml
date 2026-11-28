@@ -24,8 +24,6 @@ on:
         required: false
       FEISHU_APP_SECRET:
         required: false
-      FEISHU_DEFAULT_CHAT_ID:
-        required: false
       FEISHU_RECIPIENT_MAP_JSON:
         required: false
 
@@ -505,12 +503,20 @@ jobs:
           BLOCKING_FINDINGS: ${{ needs.final-report.outputs.blocking_findings || '0' }}
           REVIEW_FINDINGS: ${{ needs.final-report.outputs.review_findings || '0' }}
         run: |
-          node --input-type=module -e "import fs from 'node:fs'; const e=JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH,'utf8')); const pr=e.pull_request; const input={repository:process.env.GITHUB_REPOSITORY,trigger:e.ref?('push '+e.ref):'push',pullRequestNumber:pr?.number??0,pullRequestTitle:pr?.title??'',commitSha:process.env.GITHUB_SHA,authorLogin:pr?.user?.login??'unknown',reviewerLogins:(pr?.requested_reviewers??[]).map(u=>u.login).filter(Boolean),runtimeResult:process.env.RUNTIME_RESULT,deterministicResult:process.env.DETERMINISTIC_RESULT,semanticResult:process.env.SEMANTIC_RESULT,auditResult:process.env.AUDIT_RESULT||null,finalDecision:process.env.FINAL_DECISION||'UNKNOWN',blockingFindings:Number(process.env.BLOCKING_FINDINGS||0),reviewFindings:Number(process.env.REVIEW_FINDINGS||0),reportUrl:process.env.GITHUB_SERVER_URL+'/'+process.env.GITHUB_REPOSITORY+'/actions/runs/'+process.env.GITHUB_RUN_ID}; fs.writeFileSync(process.env.INPUT_PATH,JSON.stringify(input));"
+          node --input-type=module -e "import fs from 'node:fs'; const e=JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH,'utf8')); const pr=e.pull_request; const input={repository:process.env.GITHUB_REPOSITORY,trigger:e.ref?('push '+e.ref):'push',pullRequestNumber:pr?.number??0,pullRequestTitle:pr?.title??'',commitSha:process.env.GITHUB_SHA,authorLogin:pr?.user?.login??e.pusher?.name??e.head_commit?.author?.username??'unknown',reviewerLogins:(pr?.requested_reviewers??[]).map(u=>u.login).filter(Boolean),runtimeResult:process.env.RUNTIME_RESULT,deterministicResult:process.env.DETERMINISTIC_RESULT,semanticResult:process.env.SEMANTIC_RESULT,auditResult:process.env.AUDIT_RESULT||null,finalDecision:process.env.FINAL_DECISION||'UNKNOWN',blockingFindings:Number(process.env.BLOCKING_FINDINGS||0),reviewFindings:Number(process.env.REVIEW_FINDINGS||0),reportUrl:process.env.GITHUB_SERVER_URL+'/'+process.env.GITHUB_REPOSITORY+'/actions/runs/'+process.env.GITHUB_RUN_ID}; fs.writeFileSync(process.env.INPUT_PATH,JSON.stringify(input));"
 
       - name: Send Feishu notification
         env:
           FEISHU_APP_ID: ${{ secrets.FEISHU_APP_ID }}
           FEISHU_APP_SECRET: ${{ secrets.FEISHU_APP_SECRET }}
-          FEISHU_DEFAULT_CHAT_ID: ${{ secrets.FEISHU_DEFAULT_CHAT_ID }}
           FEISHU_RECIPIENT_MAP_JSON: ${{ secrets.FEISHU_RECIPIENT_MAP_JSON }}
         run: node "$CI_PROJECT_DIR/scripts/ci/notify-feishu.mjs" --input "$RUNNER_TEMP/feishu-input.json"
+
+      # 全部检查通过才给管理者发验收私信；任何一项没跑绿都不发。
+      - name: Send manager acceptance notice
+        if: ${{ needs.deterministic-validation.result == 'success' && needs.semantic-audit.result == 'success' && needs.runtime-tests.result == 'success' && needs.final-report.outputs.decision == 'PASS' }}
+        env:
+          FEISHU_APP_ID: ${{ secrets.FEISHU_APP_ID }}
+          FEISHU_APP_SECRET: ${{ secrets.FEISHU_APP_SECRET }}
+          FEISHU_RECIPIENT_MAP_JSON: ${{ secrets.FEISHU_RECIPIENT_MAP_JSON }}
+        run: node "$CI_PROJECT_DIR/shared/ci/send-manager-notice.mjs" --input "$RUNNER_TEMP/feishu-input.json" --logins "${{ github.repository_owner }}"
