@@ -39,6 +39,7 @@ const unmappedAdminLogins = adminLogins.filter((login) => !recipientMap[login]);
 const delivery = await sendFeishuText({
   appId: process.env.FEISHU_APP_ID,
   appSecret: process.env.FEISHU_APP_SECRET,
+  chatId: process.env.FEISHU_DEFAULT_CHAT_ID,
   recipientMap,
   reviewerLogins: mappedAdminLogins,
   markdown,

@@ -15,3 +15,31 @@ test('missing Feishu credentials skip delivery without making a request', async 
     globalThis.fetch = originalFetch;
   }
 });
+
+test('a failed direct recipient does not block the default chat', async () => {
+  const calls = [];
+  const fetchImpl = async (url, options) => {
+    calls.push({ url, options });
+    if (url.endsWith('/tenant_access_token/internal')) {
+      return new Response(JSON.stringify({ tenant_access_token: 'token' }), { status: 200 });
+    }
+    if (url.includes('receive_id_type=open_id')) {
+      return new Response(JSON.stringify({ code: 230001, msg: 'invalid receive_id' }), { status: 400 });
+    }
+    return new Response(JSON.stringify({ code: 0, msg: 'success' }), { status: 200 });
+  };
+
+  const result = await sendFeishuText({
+    appId: 'app',
+    appSecret: 'secret',
+    chatId: 'oc_group',
+    recipientMap: { alice: 'ou_invalid' },
+    authorLogin: 'alice',
+    markdown: 'report',
+    fetchImpl,
+  });
+
+  assert.equal(result.delivered, 1);
+  assert.equal(result.failed, 1);
+  assert.equal(calls.length, 3);
+});
