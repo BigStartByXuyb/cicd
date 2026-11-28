@@ -74,6 +74,30 @@ test('uses the caller-provided base whenever it resolves', () => {
   ]);
 });
 
+test('uses the merge-base when the base branch advanced after the head branched', () => {
+  const repo = makeRepo([['plugins/shared/base.txt', 'base']]);
+  git(repo, ['switch', '-c', 'feature']);
+  fs.mkdirSync(path.join(repo, 'plugins', 'feature'), { recursive: true });
+  fs.writeFileSync(path.join(repo, 'plugins', 'feature', 'feature.txt'), 'feature');
+  git(repo, ['add', '--all']);
+  git(repo, ['commit', '--quiet', '-m', 'feature change']);
+
+  git(repo, ['switch', 'main']);
+  fs.mkdirSync(path.join(repo, 'plugins', 'main-only'), { recursive: true });
+  fs.writeFileSync(path.join(repo, 'plugins', 'main-only', 'main.txt'), 'main');
+  git(repo, ['add', '--all']);
+  git(repo, ['commit', '--quiet', '-m', 'main change']);
+  const base = git(repo, ['rev-parse', 'main']).trim();
+
+  git(repo, ['switch', 'feature']);
+  const head = git(repo, ['rev-parse', 'HEAD']).trim();
+  const expectedBase = git(repo, ['merge-base', base, head]).trim();
+  const range = resolveDiffRange(repo, base, head);
+
+  assert.equal(range.fromSha, expectedBase);
+  assert.deepEqual(diffNameOnly(repo, base, head), ['plugins/feature/feature.txt']);
+});
+
 test('returns an empty change set when no range can be resolved', () => {
   const repo = makeRepo([['plugins/demo/a.txt', '1']]);
   assert.equal(resolveDiffRange(repo, '', 'HEAD'), null);

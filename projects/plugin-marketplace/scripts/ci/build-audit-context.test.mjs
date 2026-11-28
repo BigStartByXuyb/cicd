@@ -18,6 +18,7 @@ function createWorkspace() {
   fs.mkdirSync(path.join(root, '.claude-plugin'), { recursive: true });
   fs.writeFileSync(path.join(root, '.claude-plugin', 'marketplace.json'), `${JSON.stringify({
     name: 'demo-marketplace',
+    description: 'MARKETPLACE-BODY-MARKER',
     plugins: [
       { name: 'demo', source: './plugins/demo' },
       { name: 'other', source: './plugins/other' },
@@ -50,6 +51,9 @@ test('audit context never inlines plugin sources and points at the workspace', (
 
     assert.equal(result.diffInlined, true);
     assert.match(result.context, /=== AUDIT WORKSPACE ===/);
+    assert.match(result.context, /=== CONTENT TRUST BOUNDARY ===/);
+    assert.match(result.context, /untrusted repository content/);
+    assert.doesNotMatch(result.context, /MARKETPLACE-BODY-MARKER/);
     assert.match(result.context, new RegExp(`workspace_root: ${root.replaceAll('\\', '\\\\')}`));
     assert.match(result.context, /=== PLUGIN FILE INDEX demo \(2 files\) ===/);
     assert.match(result.context, /plugins\/demo\/skills\/demo\/SKILL\.md/);
