@@ -16,9 +16,8 @@ const MARKETPLACE_GOVERNANCE_FILES = new Set([
   '.gitlab-ci.yml',
   'PLUGIN_MAINTAINER_GUIDE.md',
   'README.md',
-  'docs/PLUGINS.md',
-  'docs/plugin-release.md',
 ]);
+const MARKETPLACE_GOVERNANCE_PREFIXES = ['docs/'];
 const CI_IMPLEMENTATION_FILES = [
   '.github/workflows/plugin-marketplace.yml',
   'templates/plugin-marketplace.yml',
@@ -145,10 +144,15 @@ function changedPaths(nameStatus) {
     .flatMap((line) => line.split('\t').slice(1));
 }
 
+function isMarketplaceGovernanceFile(relative) {
+  return MARKETPLACE_GOVERNANCE_FILES.has(relative)
+    || MARKETPLACE_GOVERNANCE_PREFIXES.some((prefix) => relative.startsWith(prefix));
+}
+
 function governanceFileIndex(root, changedFiles) {
   const changed = new Set(changedPaths(changedFiles));
   const files = [...changed]
-    .filter((relative) => MARKETPLACE_GOVERNANCE_FILES.has(relative))
+    .filter(isMarketplaceGovernanceFile)
     .map((relative) => {
       const absolute = path.join(root, relative);
       return {
