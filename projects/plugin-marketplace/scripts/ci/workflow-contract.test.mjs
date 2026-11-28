@@ -62,11 +62,12 @@ test('semantic audit reads the workspace on demand instead of inlining plugin so
   assert.match(central, /--tools\s+"?Read"?/);
   assert.doesNotMatch(central, /--tools\s+"?Read,Grep,Glob"?/);
   assert.match(central, /--ci-root/);
-  assert.match(central, /--add-dir\s+"?\$CI_PROJECT_DIR"?/);
+  assert.match(central, /--ci-root\s+"?\$CI_IMPL_DIR"?/);
+  assert.match(central, /--add-dir\s+"?\$CI_IMPL_DIR"?/);
   assert.match(gitlabPluginTemplate, /--tools\s+"?Read"?/);
   assert.doesNotMatch(gitlabPluginTemplate, /--tools\s+"?Read,Grep,Glob"?/);
-  assert.match(gitlabPluginTemplate, /--ci-root\s+"?\$CI_SUITE"?/);
-  assert.match(gitlabPluginTemplate, /--add-dir\s+"?\$CI_SUITE"?/);
+  assert.match(gitlabPluginTemplate, /--ci-root\s+"?\$CI_IMPL_DIR"?/);
+  assert.match(gitlabPluginTemplate, /--add-dir\s+"?\$CI_IMPL_DIR"?/);
   assert.match(central, /--diff-output/);
   assert.doesNotMatch(central, /audit-bundle\.md/);
   const contract = fs.readFileSync(path.resolve(process.cwd(), 'projects/plugin-marketplace/docs/plugin-semantic-audit.md'), 'utf8');
