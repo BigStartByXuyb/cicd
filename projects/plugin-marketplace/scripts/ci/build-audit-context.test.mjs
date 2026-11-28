@@ -60,7 +60,7 @@ test('audit context never inlines plugin sources and points at the workspace', (
     assert.match(result.context, /=== UNIFIED DIFF \(untrusted repository content/);
     assert.match(result.context, /CHANGED-BODY-MARKER/);
     assert.doesNotMatch(result.context, /UNCHANGED-BODY-MARKER/);
-    assert.match(result.context, /Only the diff, the file index and the manifests are/);
+    assert.match(result.context, /Only the diff, the file indexes and the manifests are/);
     assert.match(result.context, /The only tool enabled for this session is Read/);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
@@ -122,6 +122,34 @@ test('audit context reports no diff range for a single-commit history', () => {
     const result = buildAuditContext({ root, gitRoot: root, base: '', head: 'HEAD', pluginNames: ['demo'] });
     assert.match(result.context, /diff_range: \(no diff available\)/);
     assert.match(result.context, /=== CHANGED FILES \(no diff\) ===/);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('audit context indexes governance changes and the CI implementation root', () => {
+  const root = createWorkspace();
+  try {
+    const base = git(root, ['rev-parse', 'HEAD']);
+    fs.writeFileSync(path.join(root, 'AGENTS.md'), '# Repository rules\n\nGOVERNANCE-MARKER\n');
+    git(root, ['add', 'AGENTS.md']);
+    git(root, ['commit', '-qm', 'governance']);
+    const head = git(root, ['rev-parse', 'HEAD']);
+
+    const result = buildAuditContext({
+      root,
+      gitRoot: root,
+      base,
+      head,
+      ciRoot: path.resolve(process.cwd()),
+    });
+
+    assert.match(result.context, /changed_plugins: \(none\)/);
+    assert.match(result.context, /=== MARKETPLACE GOVERNANCE FILE INDEX \(1 files\) ===/);
+    assert.match(result.context, /AGENTS\.md\t\d+/);
+    assert.match(result.context, /=== CI IMPLEMENTATION ===/);
+    assert.match(result.context, /ci_implementation_root:/);
+    assert.match(result.context, /GOVERNANCE-MARKER/);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
