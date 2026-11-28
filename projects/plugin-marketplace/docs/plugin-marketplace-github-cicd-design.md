@@ -49,7 +49,7 @@ Organization Secrets；调用 workflow 和传参格式保持不变。
 - `projects/plugin-marketplace/scripts/ci/collect-changed-plugins.mjs`：识别提交中受影响的插件。
 - `projects/plugin-marketplace/scripts/ci/lib/git-diff-range.mjs`：解析 diff 区间。tag 推送（以及分支首次推送）的 `github.event.before` 是 40 个零，不是真实 commit；该模块把全零或无法解析的 base 一律回退成 head 的父提交，避免 `git diff` 以 `fatal: bad object 0000…` 中止整个 job。`collect-changed-plugins.mjs` 与 `build-audit-context.mjs` 共用这一份实现。
 - `projects/plugin-marketplace/scripts/ci/validate-marketplace.mjs`：目录、manifest、引用和版本检查。
-- `projects/plugin-marketplace/scripts/ci/build-audit-context.mjs`：构造 Claude 的小体量审计上下文（workspace 路径、diff、变更文件清单、文件索引），源码不进 prompt。
+- `projects/plugin-marketplace/scripts/ci/build-audit-context.mjs`：构造 Claude 的小体量审计上下文（caller workspace、CI 实现根、diff、变更文件清单、插件与治理文件索引），源码不进 prompt。
 - `projects/plugin-marketplace/scripts/ci/parse-plugin-audit-report.mjs`：解析固定 Markdown 报告，并输出结构化语义报告。
 - `projects/plugin-marketplace/scripts/ci/build-deterministic-report.mjs`：将结构检查结果转换为 JSON/Markdown 报告。
 - `projects/plugin-marketplace/scripts/ci/build-final-report.mjs`：汇总结构检查和语义审计为唯一最终报告。
@@ -150,12 +150,13 @@ job 名称：`semantic-audit`。
 - workspace 路径、被审计的 `head`/`base`、diff 范围；
 - 本次变更范围的 diff（小则内联，大则落盘给出路径）；
 - `git diff --name-status` 清单与 diffstat；
-- 变更插件的文件索引（路径 + 字节数）、其他插件的 `plugin.json`、marketplace 公开入口清单；
+- 变更插件的文件索引（路径 + 字节数）、其他插件的 `plugin.json`、marketplace 公开入口清单、变更的 marketplace 治理文件索引；
+- CI 实现只读根，用于核对 caller workflow 的委派边界；
 - `docs/plugin-semantic-audit.md` 固定的审计契约和提示词（作为 trusted prompt）。
 
 插件源码不进 prompt。Claude 通过只读的 `Read` 工具，在被审计 revision 的 checkout 上按需读取需要引用的文件（`--tools` 只放行 `Read`；该精简工具集里没有 Grep/Glob，因此文件索引和引用索引就是它的地图）；审计成本因此与插件体量解耦，也不会因为插件变大而触发 CLI 的 prompt 长度上限。
 
-Claude 必须检查：
+Claude 必须检查变更插件和变更的 marketplace 治理文件。治理文件变更可以不包含任何插件；审计仍需执行：
 
 - 上下文语义冲突；
 - 内容冗余和重复职责；
