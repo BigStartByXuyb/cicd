@@ -12,7 +12,7 @@ const gitlabDesktopTemplate = fs.readFileSync(path.resolve(process.cwd(), 'templ
 // 没有那份检出（例如只 clone 了 cicd 本身）就跳过调用方那几条断言 —— 缺检出不是契约失败。
 const callerPath = process.env.CALLER_WORKFLOW ?? path.resolve(process.cwd(), '..', 'plugin-marketplace-worktree/.github/workflows/plugin-cicd.yml');
 const caller = fs.existsSync(callerPath) ? fs.readFileSync(callerPath, 'utf8') : '';
-const names = ['ANTHROPIC_API_KEY', 'FEISHU_APP_ID', 'FEISHU_APP_SECRET', 'FEISHU_DEFAULT_CHAT_ID', 'FEISHU_RECIPIENT_MAP_JSON'];
+const names = ['ANTHROPIC_API_KEY', 'FEISHU_APP_ID', 'FEISHU_APP_SECRET', 'FEISHU_RECIPIENT_MAP_JSON'];
 
 test('central workflow declares every required workflow-call secret', () => {
   for (const name of names) {

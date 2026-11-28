@@ -36,13 +36,17 @@ const adminLogins = [...new Set((process.env.FEISHU_ADMIN_GITLAB_LOGINS ?? '')
   .filter(Boolean))];
 const mappedAdminLogins = adminLogins.filter((login) => recipientMap[login]);
 const unmappedAdminLogins = adminLogins.filter((login) => !recipientMap[login]);
+if (mappedAdminLogins.length === 0) {
+  process.stdout.write(`${JSON.stringify({ acceptance: 'skipped', reason: '没有已映射的管理者', unmappedAdminLogins })}\n`);
+  process.exit(0);
+}
 const delivery = await sendFeishuText({
   appId: process.env.FEISHU_APP_ID,
   appSecret: process.env.FEISHU_APP_SECRET,
-  chatId: process.env.FEISHU_DEFAULT_CHAT_ID,
   recipientMap,
   reviewerLogins: mappedAdminLogins,
   markdown,
+  includeDefaultChat: false,
 });
 
 process.stdout.write(`${JSON.stringify({

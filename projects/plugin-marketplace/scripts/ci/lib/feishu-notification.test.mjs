@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildFeishuNotification, resolveFeishuRecipients } from './feishu-notification.mjs';
 
-test('builds a PASS notification for the author and default chat', () => {
+test('builds a PASS notification for the author', () => {
   const message = buildFeishuNotification({
     repository: 'BigStartByXuyb/Plugins',
     pullRequestNumber: 42,
@@ -20,7 +20,6 @@ test('builds a PASS notification for the author and default chat', () => {
   });
 
   assert.equal(message.status, 'PASS');
-  assert.deepEqual(message.recipients, { authorLogin: 'alice', useDefaultChat: true });
   assert.match(message.markdown, /Plugin CI\/CD｜PASS/);
   assert.match(message.markdown, /#42/);
   assert.match(message.markdown, /请审阅当前分析结果/);
@@ -149,7 +148,16 @@ test('routes mapped email recipients without an app-specific open_id', () => {
   ]);
 });
 
-test('marks unmapped reviewers while retaining the default chat fallback', () => {
+test('routes mapped union_id recipients without an app-specific open_id', () => {
+  assert.deepEqual(resolveFeishuRecipients({
+    authorLogin: 'alice',
+    recipientMap: { alice: 'on_tenantwide' },
+  }), [
+    { receiveIdType: 'union_id', receiveId: 'on_tenantwide' },
+  ]);
+});
+
+test('marks unmapped reviewers', () => {
   const message = buildFeishuNotification({
     repository: 'BigStartByXuyb/Plugins',
     pullRequestNumber: 45,
