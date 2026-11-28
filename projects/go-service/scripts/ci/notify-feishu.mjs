@@ -44,9 +44,7 @@ if (process.argv.includes('--dry-run')) {
 const result = await sendFeishuText({
   appId: process.env.FEISHU_APP_ID,
   appSecret: process.env.FEISHU_APP_SECRET,
-  chatId: recipientMap[input.authorLogin] && (input.reviewerLogins ?? []).every((login) => recipientMap[login])
-    ? undefined
-    : process.env.FEISHU_DEFAULT_CHAT_ID,
+  chatId: process.env.FEISHU_DEFAULT_CHAT_ID,
   recipientMap,
   authorLogin: input.authorLogin,
   reviewerLogins: input.reviewerLogins ?? [],
